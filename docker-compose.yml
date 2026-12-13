@@ -1,0 +1,15 @@
+# İsteğe bağlı: PostgreSQL'i kurmak yerine Docker ile çalıştırmak için
+#   docker compose up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: mldb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: SIFREN
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
