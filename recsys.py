@@ -1,5 +1,5 @@
-"""Ortak fonksiyonlar: veriyi veritabanından okuma, özellik üretme, öneri hesaplama ve kaydetme.
-train.py ve app.py bu dosyayı kullanır."""
+"""Shared functions: reading data from the database, building features, computing and saving
+recommendations. Used by train.py and app.py."""
 import numpy as np
 import pandas as pd
 from psycopg2.extras import execute_values
@@ -8,13 +8,13 @@ FEATURES = ["user_mean", "user_count", "movie_mean", "movie_count", "genre_affin
 
 
 def query_df(cur, sql, params=None):
-    """SQL çalıştır, sonucu DataFrame olarak döndür."""
+    """Run a SQL query and return the result as a DataFrame."""
     cur.execute(sql, params)
     return pd.DataFrame(cur.fetchall(), columns=[d[0] for d in cur.description])
 
 
 def load_from_db(cur):
-    """Modelin ihtiyaç duyduğu veriyi SQL ile çeker (CSV kullanılmaz)."""
+    """Read the data the model needs with SQL (no CSV files)."""
     ratings = query_df(cur, "SELECT user_id, movie_id, rating FROM ratings")
     ratings["rating"] = ratings["rating"].astype(float)          # NUMERIC -> float
     movie_genres = query_df(cur, """
@@ -25,20 +25,20 @@ def load_from_db(cur):
 
 
 def build_features(pairs, history, movie_genres, k=10):
-    """(kullanıcı, film) çiftleri için 5 özellik üretir. İstatistikler SADECE `history` puanlarından hesaplanır.
+    """Build 5 features for (user, movie) pairs. Statistics are computed ONLY from the `history` ratings.
 
-    user_mean      : kullanıcının ortalama puanı (cömert mi, sert mi?)
-    user_count     : kullanıcının kaç film puanladığı (log)
-    movie_mean     : filmin ortalama puanı (az puanlı filmler genel ortalamaya çekilir)
-    movie_count    : filmin kaç puan aldığı = popülerlik (log)
-    genre_affinity : kullanıcı bu filmin türlerini kendi ortalamasından ne kadar fazla/az seviyor
+    user_mean      : the user's average rating (generous or strict rater?)
+    user_count     : how many movies the user rated (log)
+    movie_mean     : the movie's average rating (movies with few ratings are pulled towards the global mean)
+    movie_count    : how many ratings the movie received = popularity (log)
+    genre_affinity : how much more/less the user likes this movie's genres than their own average
     """
     g = history["rating"].mean()
     u = history.groupby("user_id")["rating"].agg(user_mean="mean", user_count="count").reset_index()
     m = history.groupby("movie_id")["rating"].agg(m_sum="sum", movie_count="count").reset_index()
     m["movie_mean"] = (m["m_sum"] + k * g) / (m["movie_count"] + k)
 
-    # kullanıcının her türe ilgisi
+    # the user's affinity for each genre
     hg = history.merge(movie_genres, on="movie_id").merge(u[["user_id", "user_mean"]], on="user_id")
     hg["diff"] = hg["rating"] - hg["user_mean"]
     ug = hg.groupby(["user_id", "genre"])["diff"].agg(["sum", "count"]).reset_index()
@@ -60,14 +60,14 @@ def build_features(pairs, history, movie_genres, k=10):
 
 
 def recommend(model, ratings, movie_genres, user_ids, top_n=10, min_ratings=10):
-    """Her kullanıcı için izlemediği filmlerden en yüksek 'beğenme olasılığı' olan top_n filmi seçer."""
+    """For each user, pick the top_n unseen movies with the highest predicted 'like' probability."""
     counts = ratings.groupby("movie_id").size()
-    candidates = counts[counts >= min_ratings].index          # çok az puan almış filmleri önerme
+    candidates = counts[counts >= min_ratings].index          # do not recommend movies with very few ratings
     pairs = pd.MultiIndex.from_product([list(user_ids), candidates],
                                        names=["user_id", "movie_id"]).to_frame(index=False)
     seen = ratings[["user_id", "movie_id"]].assign(seen=1)
     pairs = pairs.merge(seen, on=["user_id", "movie_id"], how="left")
-    pairs = pairs[pairs["seen"].isna()].drop(columns="seen")  # izlediklerini çıkar
+    pairs = pairs[pairs["seen"].isna()].drop(columns="seen")  # remove movies the user already rated
 
     X = build_features(pairs, ratings, movie_genres)
     pairs = pairs.assign(score=model.predict_proba(X[FEATURES])[:, 1])
@@ -76,7 +76,7 @@ def recommend(model, ratings, movie_genres, user_ids, top_n=10, min_ratings=10):
 
 
 def save_recommendations(cur, top, model_name):
-    """Önerileri veritabanına yazar (bu kullanıcıların eski önerileri silinir)."""
+    """Write recommendations to the database (old recommendations of these users are deleted first)."""
     users = [int(u) for u in top["user_id"].unique()]
     cur.execute("DELETE FROM recommendations WHERE user_id = ANY(%s)", (users,))
     rows = [(int(r.user_id), int(r.movie_id), int(r.rank), round(float(r.score), 4), model_name)

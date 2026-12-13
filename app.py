@@ -10,7 +10,7 @@ DB = dict(host="localhost", port=5432, dbname="mldb", user="postgres", password=
 @st.cache_resource
 def get_conn():
     conn = psycopg2.connect(**DB)
-    conn.autocommit = True   # her komut hemen kaydedilsin; bir hata bağlantıyı kilitlemesin
+    conn.autocommit = True   # every statement is committed immediately; one error does not block the connection
     return conn
 
 
@@ -23,47 +23,47 @@ def q(sql, params=None):
     return query_df(get_conn().cursor(), sql, params)
 
 
-st.set_page_config(page_title="Film Öneri Sistemi", layout="wide")
-st.title("Film Öneri Sistemi — PostgreSQL + Makine Öğrenmesi")
+st.set_page_config(page_title="Movie Recommender", layout="wide")
+st.title("Movie Recommender — PostgreSQL + Machine Learning")
 
-# ---------- Kenar çubuğu: kullanıcı seç + yeni puan ver ----------
+# ---------- Sidebar: choose a user + add a new rating ----------
 users = q("SELECT user_id FROM users ORDER BY user_id")["user_id"].tolist()
-user_id = st.sidebar.selectbox("Kullanıcı", users)
+user_id = st.sidebar.selectbox("User", users)
 
-st.sidebar.subheader("Bir filme puan ver")
+st.sidebar.subheader("Rate a movie")
 popular = q("""SELECT m.movie_id, m.title
                FROM movies m JOIN ratings r ON r.movie_id = m.movie_id
                WHERE m.movie_id NOT IN (SELECT movie_id FROM ratings WHERE user_id = %s)
                GROUP BY m.movie_id, m.title
                ORDER BY COUNT(*) DESC LIMIT 300""", (user_id,))
-with st.sidebar.form("puan"):
-    movie_title = st.selectbox("Film (izlemediği popüler filmler)", popular["title"].tolist())
-    rating = st.slider("Puan", 0.5, 5.0, 4.0, 0.5)
-    submitted = st.form_submit_button("Kaydet ve önerileri yenile")
+with st.sidebar.form("rating"):
+    movie_title = st.selectbox("Movie (popular movies the user has not rated)", popular["title"].tolist())
+    rating = st.slider("Rating", 0.5, 5.0, 4.0, 0.5)
+    submitted = st.form_submit_button("Save and refresh recommendations")
 
 if submitted:
     movie_id = int(popular.loc[popular["title"] == movie_title, "movie_id"].iloc[0])
     cur = get_conn().cursor()
-    # a) puanı kaydet (daha önce puanladıysa güncelle)
+    # a) save the rating (update it if the user already rated this movie)
     cur.execute("""INSERT INTO ratings (user_id, movie_id, rating) VALUES (%s, %s, %s)
                    ON CONFLICT (user_id, movie_id) DO UPDATE SET rating = EXCLUDED.rating, rated_at = now()""",
                 (int(user_id), movie_id, float(rating)))
-    # b) bu kullanıcının önerilerini veritabanındaki güncel veriyle yeniden hesapla ve kaydet
+    # b) recompute this user's recommendations from the current data in the database and save them
     ratings, movie_genres = load_from_db(cur)
     model_name = q("SELECT model_name FROM model_metrics WHERE is_best ORDER BY created_at DESC LIMIT 1").iloc[0, 0]
     top = recommend(get_model(), ratings, movie_genres, [int(user_id)])
     save_recommendations(cur, top, model_name)
-    st.sidebar.success(f"'{movie_title}' için {rating} puan kaydedildi, öneriler güncellendi.")
+    st.sidebar.success(f"Saved a rating of {rating} for '{movie_title}' and refreshed the recommendations.")
 
-# ---------- 1) Model metrikleri ----------
-st.subheader("Model metrikleri")
+# ---------- 1) Model metrics ----------
+st.subheader("Model metrics")
 st.dataframe(q("""SELECT model_name, accuracy, precision_like, recall_like, f1_like, precision_at_10,
                          is_best, created_at FROM model_metrics ORDER BY created_at DESC"""))
 
-# ---------- 2) Kullanıcının sevdiği filmler | 3) Öneriler ----------
+# ---------- 2) The user's top-rated movies | 3) Recommendations ----------
 left, right = st.columns(2)
 with left:
-    st.subheader(f"Kullanıcı {user_id}: en yüksek puan verdiği filmler")
+    st.subheader(f"User {user_id}: highest-rated movies")
     st.dataframe(q("""
         SELECT m.title, r.rating, string_agg(g.name, ', ' ORDER BY g.name) AS genres
         FROM ratings r
@@ -74,9 +74,9 @@ with left:
         GROUP BY m.title, r.rating, r.rated_at
         ORDER BY r.rating DESC, r.rated_at DESC LIMIT 10""", (user_id,)))
 with right:
-    st.subheader(f"Kullanıcı {user_id} için öneriler (veritabanından)")
+    st.subheader(f"Recommendations for user {user_id} (from the database)")
     st.dataframe(q("""
-        SELECT rc.rank, m.title, rc.score AS begenme_olasiligi,
+        SELECT rc.rank, m.title, rc.score AS like_probability,
                string_agg(g.name, ', ' ORDER BY g.name) AS genres, rc.created_at
         FROM recommendations rc
         JOIN movies m ON m.movie_id = rc.movie_id

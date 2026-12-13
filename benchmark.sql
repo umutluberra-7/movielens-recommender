@@ -1,9 +1,10 @@
 -- =====================================================================
--- İlişkisel tablolar vs JSONB belgeler (MongoDB tarzı)
--- pgAdmin Query Tool'da sorguları TEK TEK seçip çalıştır (F5).
+-- Relational tables vs JSONB documents (MongoDB style)
+-- In pgAdmin Query Tool, select and run the queries ONE AT A TIME (F5),
+-- or run the whole file:  psql -h localhost -U postgres -d mldb -f benchmark.sql
 -- =====================================================================
 
--- 1) Her film tek bir belge: türler ve TÜM puanları belgenin içine gömülü
+-- 1) One document per movie: genres and ALL of its ratings embedded in the document
 DROP TABLE IF EXISTS movies_doc;
 CREATE TABLE movies_doc AS
 SELECT m.movie_id,
@@ -21,28 +22,28 @@ ALTER TABLE movies_doc ADD PRIMARY KEY (movie_id);
 CREATE INDEX idx_movies_doc_gin ON movies_doc USING GIN (doc);
 ANALYZE movies_doc;
 
--- Bir belgeye bak
+-- Look at one document
 SELECT jsonb_pretty(doc) FROM movies_doc WHERE movie_id = 1;
 
--- 2) Boyut karşılaştırması (tablo + index)
+-- 2) Size comparison (tables + indexes)
 SELECT pg_size_pretty(pg_total_relation_size('movies') + pg_total_relation_size('genres')
-                    + pg_total_relation_size('movie_genres') + pg_total_relation_size('ratings')) AS iliskisel,
+                    + pg_total_relation_size('movie_genres') + pg_total_relation_size('ratings')) AS relational,
        pg_size_pretty(pg_total_relation_size('movies_doc')) AS jsonb;
 
--- 3) Hız karşılaştırması: her sorguyu 3 kez çalıştır, "Execution Time" değerini not et
+-- 3) Speed comparison: run each query 3 times and note the "Execution Time"
 
--- Q1: Modelin eğitim verisi (tüm puanlar)
+-- Q1: The model's training data (all ratings)
 EXPLAIN ANALYZE SELECT user_id, movie_id, rating FROM ratings;
 EXPLAIN ANALYZE SELECT d.movie_id, (e->>'user')::int AS user_id, (e->>'rating')::numeric AS rating
                 FROM movies_doc d, jsonb_array_elements(d.doc->'ratings') AS e;
 
--- Q2: Bir kullanıcının puanları (uygulamada en sık yapılan sorgu)
+-- Q2: All ratings of one user (the most frequent query in the app)
 EXPLAIN ANALYZE SELECT movie_id, rating FROM ratings WHERE user_id = 1;
 EXPLAIN ANALYZE SELECT d.movie_id, (e->>'rating')::numeric
                 FROM movies_doc d, jsonb_array_elements(d.doc->'ratings') AS e
                 WHERE (e->>'user')::int = 1;
 
--- Q3: Komedi filmlerinin ortalama puanı
+-- Q3: Average rating of Comedy movies
 EXPLAIN ANALYZE SELECT AVG(r.rating)
                 FROM ratings r
                 JOIN movie_genres mg ON mg.movie_id = r.movie_id
@@ -52,7 +53,7 @@ EXPLAIN ANALYZE SELECT AVG((e->>'rating')::numeric)
                 FROM movies_doc d, jsonb_array_elements(d.doc->'ratings') AS e
                 WHERE d.doc @> '{"genres": ["Comedy"]}';
 
--- Q4: Bir filmin sayfası: başlık, türler, puan sayısı ve ortalaması (belgenin güçlü olduğu yer)
+-- Q4: One movie page: title, genres, number of ratings and average (where the document layout is strong)
 EXPLAIN ANALYZE SELECT m.title,
        (SELECT string_agg(g.name, ', ') FROM movie_genres mg JOIN genres g ON g.genre_id = mg.genre_id
         WHERE mg.movie_id = m.movie_id) AS genres,
@@ -63,8 +64,8 @@ EXPLAIN ANALYZE SELECT doc->>'title', doc->'genres', jsonb_array_length(doc->'ra
        (SELECT AVG((e->>'rating')::numeric) FROM jsonb_array_elements(doc->'ratings') AS e)
 FROM movies_doc WHERE movie_id = 1;
 
--- Q5: Yeni bir puan eklemek (yazma maliyeti). BEGIN/ROLLBACK: deneme sonunda geri alınır, veri bozulmaz.
--- 356 = Forrest Gump, MovieLens'te en çok puanlanan film (en büyük belge)
+-- Q5: Adding one new rating (write cost). BEGIN/ROLLBACK undoes the test, so the data is not changed.
+-- 356 = Forrest Gump, the most-rated movie in MovieLens (the largest document)
 BEGIN;
 EXPLAIN ANALYZE INSERT INTO ratings (user_id, movie_id, rating)
 SELECT u.user_id, 356, 4.0 FROM users u
@@ -74,3 +75,10 @@ EXPLAIN ANALYZE UPDATE movies_doc
 SET doc = jsonb_set(doc, '{ratings}', (doc->'ratings') || '[{"user": 999, "rating": 4.0}]'::jsonb)
 WHERE movie_id = 356;
 ROLLBACK;
+
+-- Readable view of one document for screenshots
+SELECT doc->>'title'                      AS title,
+       doc->'genres'                      AS genres,
+       jsonb_array_length(doc->'ratings') AS n_ratings,
+       doc->'ratings'->0                  AS first_rating
+FROM movies_doc WHERE movie_id = 1;

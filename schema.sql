@@ -1,26 +1,26 @@
--- Eski tablolar varsa sil (betiği tekrar çalıştırabilmek için)
+-- Drop old tables if they exist (so the script can be re-run)
 DROP TABLE IF EXISTS recommendations, model_metrics, ratings, movie_genres, genres, movies, users CASCADE;
 
--- 1) Kullanıcılar
+-- 1) Users
 CREATE TABLE users (
     user_id    INT PRIMARY KEY,                      -- MovieLens userId
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- 2) Filmler
+-- 2) Movies
 CREATE TABLE movies (
     movie_id     INT PRIMARY KEY,                    -- MovieLens movieId
     title        TEXT NOT NULL,
-    release_year SMALLINT                            -- başlıktan çıkarılır, yoksa NULL
+    release_year SMALLINT                            -- parsed from the title, NULL if missing
 );
 
--- 3) Türler (her tür adı bir kez saklanır)
+-- 3) Genres (each genre name is stored once)
 CREATE TABLE genres (
     genre_id SERIAL PRIMARY KEY,
     name     TEXT NOT NULL UNIQUE
 );
 
--- 4) Film-tür ilişkisi (çoka-çok)
+-- 4) Movie-genre link (many-to-many)
 CREATE TABLE movie_genres (
     movie_id INT NOT NULL REFERENCES movies(movie_id) ON DELETE CASCADE,
     genre_id INT NOT NULL REFERENCES genres(genre_id) ON DELETE CASCADE,
@@ -28,7 +28,7 @@ CREATE TABLE movie_genres (
 );
 CREATE INDEX idx_movie_genres_genre ON movie_genres (genre_id);
 
--- 5) Puanlar: bir kullanıcı bir filme en fazla bir puan verir
+-- 5) Ratings: a user can rate a movie at most once
 CREATE TABLE ratings (
     user_id  INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     movie_id INT NOT NULL REFERENCES movies(movie_id) ON DELETE CASCADE,
@@ -38,7 +38,7 @@ CREATE TABLE ratings (
 );
 CREATE INDEX idx_ratings_movie ON ratings (movie_id);
 
--- 6) Her eğitimde modellerin metrikleri
+-- 6) Metrics of the models in every training run
 CREATE TABLE model_metrics (
     metric_id       SERIAL PRIMARY KEY,
     model_name      TEXT NOT NULL,
@@ -51,7 +51,7 @@ CREATE TABLE model_metrics (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- 7) Modelin çıktısı: her kullanıcıya önerilen filmler (geri yazılan sonuç)
+-- 7) Model output: movies recommended to each user (the written-back result)
 CREATE TABLE recommendations (
     user_id    INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     movie_id   INT NOT NULL REFERENCES movies(movie_id) ON DELETE CASCADE,

@@ -4,28 +4,28 @@ from psycopg2.extras import execute_values
 
 DB = dict(host="localhost", port=5432, dbname="mldb", user="postgres", password="SIFREN")
 
-# 1) CSV'leri oku (sadece bu betikte; sonra her şey veritabanından okunacak)
+# 1) Read the CSV files (only in this script; everything else reads from the database)
 movies = pd.read_csv("movies.csv")
 ratings = pd.read_csv("ratings.csv")
-print("Film:", len(movies), "| Puan:", len(ratings), "| Kullanıcı:", ratings["userId"].nunique())
+print("Movies:", len(movies), "| Ratings:", len(ratings), "| Users:", ratings["userId"].nunique())
 
-# 2) Başlıktaki yılı ayır: "Toy Story (1995)" -> 1995
+# 2) Extract the year from the title: "Toy Story (1995)" -> 1995
 movies["release_year"] = movies["title"].str.extract(r"\((\d{4})\)\s*$")[0].astype("Int64")
 
-# 3) Tür listesi: "Adventure|Animation|Comedy" -> 3 ayrı satır
+# 3) Split the genre string: "Adventure|Animation|Comedy" -> 3 separate rows
 movie_genre = movies[["movieId", "genres"]].copy()
 movie_genre["genre"] = movie_genre["genres"].str.split("|")
 movie_genre = movie_genre.explode("genre")
 movie_genre = movie_genre[movie_genre["genre"] != "(no genres listed)"]
 genre_names = sorted(movie_genre["genre"].unique())
 
-# 4) Veritabanına bağlan ve tabloları oluştur
+# 4) Connect to the database and create the tables
 conn = psycopg2.connect(**DB)
 cur = conn.cursor()
 with open("schema.sql", encoding="utf-8") as f:
     cur.execute(f.read())
 
-# 5) Tabloları doldur (sıra önemli: önce ana tablolar, sonra onlara bağlı olanlar)
+# 5) Fill the tables (order matters: parent tables first, then the tables that reference them)
 execute_values(cur, "INSERT INTO users (user_id) VALUES %s",
                [(int(u),) for u in sorted(ratings["userId"].unique())])
 
@@ -45,7 +45,7 @@ execute_values(cur, "INSERT INTO ratings (user_id, movie_id, rating, rated_at) V
                rating_rows, template="(%s, %s, %s, to_timestamp(%s))", page_size=5000)
 conn.commit()
 
-# 6) Kontrol
+# 6) Check the row counts
 for table in ["users", "movies", "genres", "movie_genres", "ratings"]:
     cur.execute(f"SELECT COUNT(*) FROM {table}")
     print(f"{table:<13}", cur.fetchone()[0])
