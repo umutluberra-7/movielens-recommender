@@ -1,15 +1,43 @@
-# İsteğe bağlı: PostgreSQL'i kurmak yerine Docker ile çalıştırmak için
-#   docker compose up -d
+# Runs the whole project with one command:  docker compose up -d --build
+# Then load the data and train the model inside the app container:
+#   docker compose exec app python load_data.py
+#   docker compose exec app python train.py
+# Web app: http://localhost:8501   |   PostgreSQL from the Mac (pgAdmin): localhost:5433
+
 services:
   db:
-    image: postgres:16
+    image: postgres:19
+    container_name: movielens-db
     environment:
       POSTGRES_DB: mldb
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: SIFREN
+      POSTGRES_PASSWORD: postgres        # local development password for the container only
     ports:
-      - "5432:5432"
+      - "5433:5432"                      # Mac port 5433 -> container port 5432 (5432 is used by the local PostgreSQL)
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql       # data survives container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mldb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: movielens-app
+    depends_on:
+      db:
+        condition: service_healthy       # start the app only when the database accepts connections
+    environment:
+      DB_HOST: db                        # the service name works as a host name inside the Docker network
+      DB_PORT: "5432"
+      DB_NAME: mldb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app                           # project folder (code + CSV files + model.joblib) shared with the container
+
 volumes:
   pgdata:

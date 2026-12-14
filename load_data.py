@@ -1,8 +1,13 @@
+import os
 import pandas as pd
 import psycopg2
 from psycopg2.extras import execute_values
 
-DB = dict(host="localhost", port=5432, dbname="mldb", user="postgres", password="SIFREN")
+# Connection settings: read from environment variables (set by docker-compose.yml);
+# the defaults are used when the scripts run directly on the Mac.
+DB = dict(host=os.getenv("DB_HOST", "localhost"), port=int(os.getenv("DB_PORT", "5432")),
+          dbname=os.getenv("DB_NAME", "mldb"), user=os.getenv("DB_USER", "postgres"),
+          password=os.getenv("DB_PASSWORD", "SIFREN"))
 
 # 1) Read the CSV files (only in this script; everything else reads from the database)
 movies = pd.read_csv("movies.csv")

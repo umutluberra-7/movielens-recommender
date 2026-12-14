@@ -1,0 +1,7 @@
+.git
+__pycache__/
+*.csv
+ml-latest-small/
+ml-latest-small.zip
+model.joblib
+.DS_Store

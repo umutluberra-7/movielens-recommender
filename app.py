@@ -1,10 +1,15 @@
+import os
 import joblib
 import psycopg2
 import streamlit as st
 
 from recsys import load_from_db, query_df, recommend, save_recommendations
 
-DB = dict(host="localhost", port=5432, dbname="mldb", user="postgres", password="SIFREN")
+# Connection settings: read from environment variables (set by docker-compose.yml);
+# the defaults are used when the scripts run directly on the Mac.
+DB = dict(host=os.getenv("DB_HOST", "localhost"), port=int(os.getenv("DB_PORT", "5432")),
+          dbname=os.getenv("DB_NAME", "mldb"), user=os.getenv("DB_USER", "postgres"),
+          password=os.getenv("DB_PASSWORD", "SIFREN"))
 
 
 @st.cache_resource

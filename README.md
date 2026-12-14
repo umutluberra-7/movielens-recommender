@@ -67,22 +67,43 @@ The document layout wins only when one whole movie is read; user-centred queries
 
 ## Run it
 
+### Option A — Docker (recommended)
+
+Needs only Docker Desktop. The database and the web app run in two containers.
+
+```bash
+# Data: download ml-latest-small.zip from https://grouplens.org/datasets/movielens/
+# and copy movies.csv and ratings.csv into this folder
+
+docker compose up -d --build                  # start PostgreSQL 19 + the app (first run builds the image)
+docker compose ps                             # both containers should be "running" / "healthy"
+docker compose exec app python load_data.py   # create the 7 tables and import the data
+docker compose exec app python train.py       # train, evaluate, write metrics + recommendations
+# open http://localhost:8501
+
+docker compose exec -T db psql -U postgres -d mldb < benchmark.sql  # relational vs JSONB
+docker compose logs -f app                    # follow the app logs
+docker compose down                           # stop (data is kept in the pgdata volume)
+docker compose down -v                        # stop and delete the data
+```
+
+| Service | Image | Port on the Mac | Role |
+| --- | --- | --- | --- |
+| `db` | `postgres:19` | 5433 → 5432 | database `mldb` (user `postgres`, password `postgres`) |
+| `app` | built from `Dockerfile` (Python 3.13) | 8501 | data import, training, Streamlit interface |
+
+Inside the Docker network the app reaches the database by its service name (`DB_HOST=db`). The connection settings are read from environment variables, so the same code runs in Docker and directly on the Mac.
+
+### Option B — local install
+
 Tested with PostgreSQL 19.0 (Homebrew, macOS), Python 3.14 (Anaconda), psycopg2-binary 2.9.13, pandas 3.0.3, scikit-learn 1.9.0, streamlit 1.58.0.
 
 ```bash
-# 1. PostgreSQL (macOS / Homebrew)
 brew install postgresql@19 && brew services start postgresql@19
 psql postgres -c "CREATE ROLE postgres WITH LOGIN SUPERUSER PASSWORD 'your_password';"
 psql postgres -c "CREATE DATABASE mldb OWNER postgres;"
-#    (or: docker compose up -d)
-
-# 2. Python packages
 pip install -r requirements.txt
-
-# 3. Data: download ml-latest-small.zip from https://grouplens.org/datasets/movielens/
-#    and copy movies.csv and ratings.csv into this folder
-
-# 4. Put your password in load_data.py, train.py and app.py (replace SIFREN)
+export DB_PASSWORD=your_password     # or edit the default in load_data.py, train.py, app.py
 
 python load_data.py        # creates the 7 tables and imports the data
 python train.py            # trains, evaluates, writes metrics + recommendations to PostgreSQL
@@ -100,6 +121,8 @@ psql -h localhost -U postgres -d mldb -f benchmark.sql   # relational vs JSONB
 | `train.py` | training, evaluation, write-back of metrics and recommendations |
 | `app.py` | Streamlit interface |
 | `benchmark.sql` | relational vs JSONB measurements |
+| `Dockerfile` | image for the Python part (import, training, app) |
+| `docker-compose.yml` | runs the `db` and `app` containers together |
 | `architecture.png` / `.drawio` | system architecture diagram |
 | `er_diagram.png` / `.pgerd` | ER diagram (pgAdmin ERD) |
 
