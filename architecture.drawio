@@ -1,35 +1,35 @@
 <mxfile host="app.diagrams.net">
-  <diagram id="arch" name="Mimari">
+  <diagram id="arch" name="Architecture">
     <mxGraphModel dx="1200" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="680" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
 
-        <mxCell id="title" value="&lt;b&gt;Film Öneri Sistemi — Sistem Mimarisi&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;" vertex="1" parent="1">
+        <mxCell id="title" value="&lt;b&gt;Movie Recommender — System Architecture&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=18;" vertex="1" parent="1">
           <mxGeometry x="20" y="10" width="600" height="30" as="geometry"/>
         </mxCell>
 
-        <mxCell id="frame" value="Tek makine (localhost, macOS) — dağıtık değil" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#888888;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#555555;arcSize=3;" vertex="1" parent="1">
+        <mxCell id="frame" value="Single machine (localhost, macOS) — not distributed" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#888888;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#555555;arcSize=3;" vertex="1" parent="1">
           <mxGeometry x="20" y="50" width="1120" height="560" as="geometry"/>
         </mxCell>
 
-        <mxCell id="browser" value="&lt;b&gt;Kullanıcı&lt;/b&gt;&lt;br&gt;Web tarayıcısı" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+        <mxCell id="browser" value="&lt;b&gt;User&lt;/b&gt;&lt;br&gt;Web browser" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="60" y="100" width="170" height="70" as="geometry"/>
         </mxCell>
 
-        <mxCell id="app" value="&lt;b&gt;app.py&lt;/b&gt; (Streamlit)&lt;br&gt;Arayüz: metrikler, sevilen filmler,&lt;br&gt;öneriler, yeni puan formu" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="app" value="&lt;b&gt;app.py&lt;/b&gt; (Streamlit)&lt;br&gt;UI: metrics, top-rated movies,&lt;br&gt;recommendations, new-rating form" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="330" y="90" width="260" height="90" as="geometry"/>
         </mxCell>
 
-        <mxCell id="recsys" value="&lt;b&gt;recsys.py&lt;/b&gt;&lt;br&gt;Ortak kod: SQL ile okuma, özellikler,&lt;br&gt;öneri hesaplama ve kaydetme" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+        <mxCell id="recsys" value="&lt;b&gt;recsys.py&lt;/b&gt;&lt;br&gt;Shared code: SQL reads, features,&lt;br&gt;computing and saving recommendations" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
           <mxGeometry x="330" y="240" width="260" height="70" as="geometry"/>
         </mxCell>
 
-        <mxCell id="train" value="&lt;b&gt;train.py&lt;/b&gt; (scikit-learn)&lt;br&gt;Ön işleme · LogisticRegression ·&lt;br&gt;RandomForest · metrikler" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="train" value="&lt;b&gt;train.py&lt;/b&gt; (scikit-learn)&lt;br&gt;Pre-processing · LogisticRegression ·&lt;br&gt;RandomForest · metrics" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="330" y="370" width="260" height="80" as="geometry"/>
         </mxCell>
 
-        <mxCell id="load" value="&lt;b&gt;load_data.py&lt;/b&gt;&lt;br&gt;Şema + toplu veri aktarımı" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+        <mxCell id="load" value="&lt;b&gt;load_data.py&lt;/b&gt;&lt;br&gt;Schema + bulk data load" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="330" y="510" width="260" height="60" as="geometry"/>
         </mxCell>
 
@@ -37,11 +37,11 @@
           <mxGeometry x="60" y="505" width="170" height="70" as="geometry"/>
         </mxCell>
 
-        <mxCell id="model" value="&lt;b&gt;model.joblib&lt;/b&gt;&lt;br&gt;Kaydedilmiş en iyi model" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="60" y="250" width="170" height="70" as="geometry"/>
+        <mxCell id="model" value="&lt;b&gt;model.joblib&lt;/b&gt;&lt;br&gt;Saved best model" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="60" y="375" width="170" height="70" as="geometry"/>
         </mxCell>
 
-        <mxCell id="pg" value="&lt;b&gt;PostgreSQL 19&lt;/b&gt;&lt;br&gt;veritabanı: mldb&lt;br&gt;&lt;br&gt;&lt;div style=&quot;text-align:left&quot;&gt;Veri: users · movies · genres ·&lt;br&gt;movie_genres · ratings&lt;br&gt;&lt;br&gt;Model çıktıları: model_metrics ·&lt;br&gt;recommendations&lt;br&gt;&lt;br&gt;Karşılaştırma: movies_doc (JSONB)&lt;/div&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=18;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+        <mxCell id="pg" value="&lt;b&gt;PostgreSQL 19&lt;/b&gt;&lt;br&gt;database: mldb&lt;br&gt;&lt;br&gt;&lt;div style=&quot;text-align:left&quot;&gt;Data: users · movies · genres ·&lt;br&gt;movie_genres · ratings&lt;br&gt;&lt;br&gt;Model outputs: model_metrics ·&lt;br&gt;recommendations&lt;br&gt;&lt;br&gt;Comparison: movies_doc (JSONB)&lt;/div&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=18;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="780" y="150" width="320" height="380" as="geometry"/>
         </mxCell>
 
@@ -49,58 +49,60 @@
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <mxCell id="e2" value="bir kez okunur" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="csv" target="load">
+        <mxCell id="e2" value="read once" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="csv" target="load">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <mxCell id="e3" value="INSERT (toplu aktarım)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#82b366;" edge="1" parent="1" source="load" target="pg">
+        <mxCell id="e3" value="INSERT (bulk load)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#82b366;" edge="1" parent="1" source="load" target="pg">
           <mxGeometry relative="1" as="geometry">
             <Array as="points"><mxPoint x="680" y="540"/><mxPoint x="680" y="500"/></Array>
           </mxGeometry>
         </mxCell>
 
-        <mxCell id="e4" value="SELECT: eğitim verisi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;" edge="1" parent="1" source="pg" target="train">
+        <mxCell id="e4" value="SELECT: training data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;" edge="1" parent="1" source="pg" target="train">
           <mxGeometry relative="1" as="geometry">
             <Array as="points"><mxPoint x="700" y="390"/><mxPoint x="700" y="390"/></Array>
           </mxGeometry>
         </mxCell>
 
-        <mxCell id="e5" value="INSERT: metrikler + öneriler" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;" edge="1" parent="1" source="train" target="pg">
+        <mxCell id="e5" value="INSERT: metrics + recommendations" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;" edge="1" parent="1" source="train" target="pg">
           <mxGeometry relative="1" as="geometry">
             <Array as="points"><mxPoint x="700" y="430"/><mxPoint x="700" y="430"/></Array>
           </mxGeometry>
         </mxCell>
 
-        <mxCell id="e6" value="kaydeder" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1" source="train" target="model">
+        <mxCell id="e6" value="saves" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="train" target="model">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <mxCell id="e7" value="yükler" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1" source="model" target="app">
-          <mxGeometry relative="1" as="geometry"/>
+        <mxCell id="e7" value="loads" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;dashed=1;exitX=0.5;exitY=0;entryX=0.1;entryY=1;" edge="1" parent="1" source="model" target="app">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="145" y="210"/><mxPoint x="356" y="210"/></Array>
+          </mxGeometry>
         </mxCell>
 
-        <mxCell id="e8" value="SELECT: metrikler, puanlar, öneriler" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;" edge="1" parent="1" source="pg" target="app">
+        <mxCell id="e8" value="SELECT: metrics, ratings, recommendations" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;" edge="1" parent="1" source="pg" target="app">
           <mxGeometry relative="1" as="geometry">
             <Array as="points"><mxPoint x="700" y="115"/><mxPoint x="700" y="115"/></Array>
           </mxGeometry>
         </mxCell>
 
-        <mxCell id="e9" value="INSERT: yeni puan + yeni öneriler" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;" edge="1" parent="1" source="app" target="pg">
+        <mxCell id="e9" value="INSERT: new rating + new recommendations" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;" edge="1" parent="1" source="app" target="pg">
           <mxGeometry relative="1" as="geometry">
             <Array as="points"><mxPoint x="700" y="160"/><mxPoint x="700" y="200"/></Array>
           </mxGeometry>
         </mxCell>
 
-        <mxCell id="e10" value="kullanır" style="rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#9673a6;" edge="1" parent="1" source="app" target="recsys">
+        <mxCell id="e10" value="uses" style="rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#9673a6;" edge="1" parent="1" source="app" target="recsys">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <mxCell id="e11" value="kullanır" style="rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#9673a6;" edge="1" parent="1" source="train" target="recsys">
+        <mxCell id="e11" value="uses" style="rounded=0;html=1;endArrow=open;dashed=1;strokeColor=#9673a6;" edge="1" parent="1" source="train" target="recsys">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
-        <mxCell id="legend" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b&gt;Okların anlamı&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6c8ebf&quot;&gt;Mavi&lt;/font&gt;: veritabanından okuma (SELECT)&lt;br&gt;&lt;font color=&quot;#b85450&quot;&gt;Kırmızı&lt;/font&gt;: veritabanına yazma (INSERT)&lt;br&gt;Kesikli: dosya / kod kullanımı&lt;br&gt;Python ↔ PostgreSQL: psycopg2, TCP :5432&lt;/div&gt;" style="text;html=1;whiteSpace=wrap;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="40" y="390" width="250" height="90" as="geometry"/>
+        <mxCell id="legend" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b&gt;Arrow legend&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6c8ebf&quot;&gt;Blue&lt;/font&gt;: read from the database (SELECT)&lt;br&gt;&lt;font color=&quot;#b85450&quot;&gt;Red&lt;/font&gt;: write to the database (INSERT)&lt;br&gt;Dashed: file / code usage&lt;br&gt;Python ↔ PostgreSQL: psycopg2, TCP :5432&lt;/div&gt;" style="text;html=1;whiteSpace=wrap;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="790" y="535" width="340" height="75" as="geometry"/>
         </mxCell>
       </root>
     </mxGraphModel>
